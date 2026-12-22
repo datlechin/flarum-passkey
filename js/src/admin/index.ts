@@ -39,7 +39,7 @@ app.initializers.add('datlechin-passkey', () => {
         required: app.translator.trans('datlechin-passkey.admin.settings.user_verification_required'),
         preferred: app.translator.trans('datlechin-passkey.admin.settings.user_verification_preferred'),
       },
-      default: 'preferred',
+      default: 'required',
     })
     .registerSetting({
       setting: 'datlechin-passkey.throttle_per_minute',
