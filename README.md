@@ -42,7 +42,9 @@ Built on W3C WebAuthn Level 3 with [`web-auth/webauthn-lib`](https://github.com/
 
 - Counter regression detection on every assertion, with a notification email and a `PasskeyCounterRegression` event. This is the canonical clone-detection signal in WebAuthn.
 - BS flag change detection: the owner is mailed when an authenticator transitions between synced and device-only.
-- Notification email on every revoke (single or bulk).
+- Notification email when a passkey is added or revoked (single or bulk).
+- Adding a passkey needs a login or a password/passkey confirmation from the last 10 minutes.
+- Password change keeps passkeys and emails the owner to review them.
 - All emails are queued via Flarum's `SendInformationalEmailJob`.
 
 ### Admin
@@ -86,7 +88,7 @@ Open `Admin → Extensions → Passkey`.
 | Relying Party ID | (auto from request host) | DNS suffix that scopes the passkey. Changing it invalidates every existing passkey. |
 | Relying Party display name | forum title | Name shown in the browser passkey prompt. |
 | Related origins | empty | Other origins permitted to perform a passkey ceremony, in combination with the well-known document. |
-| User verification | preferred | Whether to require biometric/PIN. |
+| User verification | required | `preferred` also accepts passkeys used without a biometric or PIN, so a stolen security key is enough to sign in. |
 | Attestation conveyance | none | Whether to ask the authenticator for an attestation chain. Most consumer forums leave this at `none`. |
 | Login attempts per minute per IP | 10 | Throttler on `/api/passkey/login`. |
 

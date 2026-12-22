@@ -12,43 +12,17 @@
 namespace Datlechin\Passkey\Listener;
 
 use Datlechin\Passkey\Event\PasskeyCounterRegression;
-use Flarum\Mail\Job\SendRawEmailJob;
-use Flarum\Settings\SettingsRepositoryInterface;
-use Illuminate\Contracts\Queue\Queue;
-use Symfony\Contracts\Translation\TranslatorInterface;
+use Datlechin\Passkey\Mail\PasskeyMailer;
 
 class SendCounterRegressionEmail
 {
     public function __construct(
-        private readonly Queue $queue,
-        private readonly SettingsRepositoryInterface $settings,
-        private readonly TranslatorInterface $translator,
+        private readonly PasskeyMailer $mailer,
     ) {
     }
 
     public function handle(PasskeyCounterRegression $event): void
     {
-        $owner = $event->owner;
-
-        if (! $owner->is_email_confirmed) {
-            return;
-        }
-
-        $forumTitle = (string) $this->settings->get('forum_title');
-        $locale = $owner->getPreference('locale') ?? $this->settings->get('default_locale');
-        $locale = is_string($locale) && $locale !== '' ? $locale : null;
-
-        $subject = (string) $this->translator->trans('datlechin-passkey.email.counter_regression.subject', [
-            'forum' => $forumTitle,
-        ], null, $locale);
-        $body = (string) $this->translator->trans('datlechin-passkey.email.counter_regression.body', [
-            'username' => $owner->display_name,
-            'device' => $event->passkey->device_name,
-            'forum' => $forumTitle,
-        ], null, $locale);
-
-        // Flarum 1.x has no SendInformationalEmailJob (the HTML-templated job is
-        // 2.x-only); SendRawEmailJob sends the already-translated plain-text body.
-        $this->queue->push(new SendRawEmailJob($owner->email, $subject, $body));
+        $this->mailer->send($event->owner, 'counter_regression', ['device' => $event->passkey->device_name]);
     }
 }

@@ -102,6 +102,29 @@ class ListPasskeysTest extends TestCase
     }
 
     /** @test */
+    public function admin_can_filter_by_user(): void
+    {
+        foreach ([1 => [], 3 => ['2']] as $userId => $expected) {
+            $response = $this->send($this->request('GET', '/api/passkeys', [
+                'authenticatedAs' => 1,
+            ])->withQueryParams(['filter' => ['user' => (string) $userId]]));
+
+            $payload = json_decode($response->getBody()->getContents(), true);
+            $this->assertSame($expected, array_column($payload['data'], 'id'));
+        }
+    }
+
+    /** @test */
+    public function filter_does_not_reveal_other_users_passkeys(): void
+    {
+        $response = $this->send($this->request('GET', '/api/passkeys', [
+            'authenticatedAs' => 2,
+        ])->withQueryParams(['filter' => ['user' => '3']]));
+
+        $this->assertSame([], json_decode($response->getBody()->getContents(), true)['data']);
+    }
+
+    /** @test */
     public function user_cannot_delete_someone_elses_passkey(): void
     {
         $response = $this->send($this->request('DELETE', '/api/passkeys/2', [

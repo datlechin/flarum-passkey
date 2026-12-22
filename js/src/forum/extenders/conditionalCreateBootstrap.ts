@@ -9,7 +9,6 @@ const POST_LOGIN_FLAG = 'datlechin-passkey.post-login';
 const DISMISSED_FLAG = 'datlechin-passkey.suggest-dismissed';
 const DISMISS_DURATION_MS = 30 * 24 * 60 * 60 * 1000;
 
-/** Must run at module top level so it patches Session.login before LogInModal calls it. */
 export function patchSessionForConditionalCreate(): void {
   override(Session.prototype, 'login', function (original: Function, ...args: unknown[]) {
     return (original.apply(this, args) as Promise<unknown>).then((result) => {
@@ -32,12 +31,11 @@ export function checkConditionalCreate(): void {
 }
 
 async function surface(): Promise<void> {
-  // Folds the user check and the count check into a single request: a guest
-  // gets 401 and we silently abort, an authenticated user gets only their
-  // own passkeys (the API resource is scoped by actor).
+  if (!app.session.user) return;
+
   let existing: Passkey[];
   try {
-    existing = await app.store.find<Passkey[]>('passkeys');
+    existing = await app.store.find<Passkey[]>('passkeys', { filter: { user: app.session.user.id()! } });
   } catch {
     return;
   }

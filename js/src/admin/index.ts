@@ -40,9 +40,8 @@ app.initializers.add('datlechin-passkey', () => {
       options: {
         required: app.translator.trans('datlechin-passkey.admin.settings.user_verification_required'),
         preferred: app.translator.trans('datlechin-passkey.admin.settings.user_verification_preferred'),
-        discouraged: app.translator.trans('datlechin-passkey.admin.settings.user_verification_discouraged'),
       },
-      default: 'preferred',
+      default: 'required',
     })
     .registerSetting({
       setting: 'datlechin-passkey.attestation',

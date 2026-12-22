@@ -25,13 +25,10 @@ use Webauthn\PublicKeyCredentialRequestOptions;
 use Webauthn\PublicKeyCredentialRpEntity;
 use Webauthn\PublicKeyCredentialUserEntity;
 
-/**
- * Builds the per-ceremony option DTOs that get serialized to the browser.
- */
 class OptionsBuilder
 {
     private const TIMEOUT_MS = 60_000;
-    private const DEFAULT_USER_VERIFICATION = AuthenticatorSelectionCriteria::USER_VERIFICATION_REQUIREMENT_PREFERRED;
+    private const DEFAULT_USER_VERIFICATION = AuthenticatorSelectionCriteria::USER_VERIFICATION_REQUIREMENT_REQUIRED;
     private const DEFAULT_ATTESTATION = PublicKeyCredentialCreationOptions::ATTESTATION_CONVEYANCE_PREFERENCE_NONE;
     private const CHALLENGE_BYTES = 32;
 
@@ -55,14 +52,7 @@ class OptionsBuilder
             displayName: $user->display_name ?? $user->username,
         );
 
-        $excludeCredentials = array_map(
-            fn (Passkey $p) => PublicKeyCredentialDescriptor::create(
-                'public-key',
-                $p->credential_id,
-                $p->transports ?? []
-            ),
-            $existingPasskeys
-        );
+        $excludeCredentials = array_map($this->descriptor(...), $existingPasskeys);
 
         $authenticatorSelection = AuthenticatorSelectionCriteria::create(
             authenticatorAttachment: null,
@@ -85,14 +75,7 @@ class OptionsBuilder
     /** @param Passkey[] $allowCredentials Empty for discoverable-credential flow. */
     public function buildRequestOptions(array $allowCredentials, string $host): PublicKeyCredentialRequestOptions
     {
-        $allow = array_map(
-            fn (Passkey $p) => PublicKeyCredentialDescriptor::create(
-                'public-key',
-                $p->credential_id,
-                $p->transports ?? []
-            ),
-            $allowCredentials
-        );
+        $allow = array_map($this->descriptor(...), $allowCredentials);
 
         return PublicKeyCredentialRequestOptions::create(
             challenge: random_bytes(self::CHALLENGE_BYTES),
@@ -109,6 +92,16 @@ class OptionsBuilder
                 PublicKeyCredentialOptions::HINT_CLIENT_DEVICE,
                 PublicKeyCredentialOptions::HINT_HYBRID,
             ],
+        );
+    }
+
+    private function descriptor(Passkey $passkey): PublicKeyCredentialDescriptor
+    {
+        // The serializer base64url-encodes the id, so it takes the raw bytes.
+        return PublicKeyCredentialDescriptor::create(
+            'public-key',
+            Passkey::base64UrlDecode($passkey->credential_id),
+            $passkey->transports ?? []
         );
     }
 
@@ -152,7 +145,7 @@ class OptionsBuilder
     {
         $configured = $this->settings->get('datlechin-passkey.user_verification');
 
-        return in_array($configured, ['required', 'preferred', 'discouraged'], true)
+        return in_array($configured, ['required', 'preferred'], true)
             ? $configured
             : self::DEFAULT_USER_VERIFICATION;
     }
@@ -165,5 +158,4 @@ class OptionsBuilder
             ? $configured
             : self::DEFAULT_ATTESTATION;
     }
-
 }

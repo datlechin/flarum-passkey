@@ -14,6 +14,7 @@ namespace Datlechin\Passkey\Model;
 use Carbon\Carbon;
 use Datlechin\Passkey\WebAuthn\AuthenticatorMetadata;
 use Flarum\Database\AbstractModel;
+use Flarum\Database\ScopeVisibilityTrait;
 use Flarum\User\User;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Symfony\Component\Uid\Uuid;
@@ -42,6 +43,8 @@ use Webauthn\TrustPath\EmptyTrustPath;
  */
 class Passkey extends AbstractModel
 {
+    use ScopeVisibilityTrait;
+
     protected $table = 'passkeys';
 
     // Override Flarum\Database\AbstractModel which sets $timestamps = false.

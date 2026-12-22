@@ -11,6 +11,7 @@
 
 namespace Datlechin\Passkey\Controller;
 
+use Datlechin\Passkey\Auth\RecentAuthentication;
 use Datlechin\Passkey\Event\PasskeyRegistered;
 use Datlechin\Passkey\Exception\PasskeyVerificationException;
 use Datlechin\Passkey\Model\Passkey;
@@ -32,13 +33,6 @@ use Webauthn\AuthenticatorAttestationResponse;
 use Webauthn\PublicKeyCredential;
 use Webauthn\PublicKeyCredentialCreationOptions;
 
-/**
- * Verifies an attestation response and persists the new passkey.
- *
- * Both the `passkeys` row and the `login_providers` link are written inside a
- * single transaction so an interruption can never leave a credential without
- * its login route (which would silently lock the user out of that device).
- */
 class RegistrationController implements RequestHandlerInterface
 {
     public function __construct(
@@ -47,6 +41,7 @@ class RegistrationController implements RequestHandlerInterface
         private readonly Dispatcher $events,
         private readonly ConnectionInterface $db,
         private readonly LoggerInterface $logger,
+        private readonly RecentAuthentication $recentAuthentication,
     ) {
     }
 
@@ -56,6 +51,8 @@ class RegistrationController implements RequestHandlerInterface
         if ($actor->isGuest()) {
             throw new NotAuthenticatedException;
         }
+
+        $this->recentAuthentication->assertRecent($request);
 
         $body = $request->getParsedBody();
         $credentialJson = Arr::get($body, 'credential');
