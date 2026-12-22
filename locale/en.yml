@@ -31,6 +31,12 @@ datlechin-passkey:
         device_name_placeholder: e.g. iPhone, MacBook, YubiKey
         register_button: Register
         cancel_button: Cancel
+        confirm_text: You logged in a while ago. Confirm it's you before adding a passkey.
+        confirm_password_placeholder: Current password
+        confirm_password_button: Confirm
+        confirm_passkey_button: Use an existing passkey
+        confirm_no_password_text: No password? Log out, log back in, then add the passkey.
+        incorrect_password_message: The password you entered is incorrect.
       bulk_revoke_modal:
         body: "Revoke all {count} of your passkeys? You will not be able to sign in with any of them afterwards."
       list:
@@ -67,6 +73,30 @@ datlechin-passkey:
     delete_description: All passkeys belonging to this user are deleted.
 
   email:
+    registered:
+      subject: "A passkey was added to your {forum} account"
+      body: |
+        Hi {username},
+
+        The passkey "{device}" was just added to your account on {forum}. It can be used to sign in without your password.
+
+        If this wasn't you, revoke it and log out of all sessions on your security page, then reset your password:
+        {url}
+
+        {forum}
+
+    password_changed:
+      subject: "Review the passkeys on your {forum} account"
+      body: |
+        Hi {username},
+
+        The password for your account on {forum} was changed. Changing it does not remove passkeys: {count, plural, one {# passkey} other {# passkeys}} can still sign in.
+
+        If you changed it because someone else had access, revoke any passkey you don't recognise:
+        {url}
+
+        {forum}
+
     revoked:
       subject: "A passkey was removed from your {forum} account"
       body: |
@@ -130,7 +160,6 @@ datlechin-passkey:
       user_verification_label: User verification
       user_verification_required: Required (always ask for biometric or PIN)
       user_verification_preferred: Preferred (ask if the device supports it)
-      user_verification_discouraged: Discouraged (touch only, less secure)
       attestation_label: Attestation conveyance
       attestation_none: None (recommended)
       attestation_indirect: Indirect

@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Security
+
+- Adding a passkey needs a login, password or existing passkey from the last 10 minutes (#8).
+- Email the owner when a passkey is added (#9) and when their password changes while they have passkeys (#10).
+- User verification defaults to `required`; `discouraged` is gone. Forums that saved `preferred` keep it (#11).
+- The security page only lists the passkeys of the user it belongs to, and "Revoke all" only shows on your own page (#13).
+
+### Fixed
+
+- The browser now recognises passkeys already registered on a device, so it no longer creates duplicates.
+
 ## [2.0.0]
 
 Version-line realignment. Extension major now tracks Flarum core

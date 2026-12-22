@@ -6,14 +6,8 @@ import type {
   AuthenticationResponseJSON,
 } from '@simplewebauthn/browser';
 import app from 'flarum/forum/app';
+import type RequestError from 'flarum/common/utils/RequestError';
 
-/**
- * Discriminated error class so callers can branch on cause without parsing
- * messages. The browser surfaces a {@link DOMException} for almost every
- * failure mode (NotAllowedError for cancellation or timeout, NotSupportedError
- * when no compatible authenticator is available, InvalidStateError when a
- * credential is already enrolled). We translate those into a single shape.
- */
 export class PasskeyClientError extends Error {
   constructor(
     public readonly kind: 'unsupported' | 'cancelled' | 'invalid_state' | 'security' | 'unknown',
@@ -37,10 +31,39 @@ export async function isAutofillSupported(): Promise<boolean> {
   }
 }
 
+export function isConfirmationRequired(err: unknown): boolean {
+  return (err as RequestError | null)?.response?.errors?.[0]?.code === 'passkey_confirmation_required';
+}
+
+// Returning false hands the error to core's default handler.
+const confirmationErrorHandler = (err: RequestError): false | void => {
+  if (!isConfirmationRequired(err)) return false;
+};
+
+export async function fetchConfirmOptions(): Promise<PublicKeyCredentialRequestOptionsJSON> {
+  return app.request<PublicKeyCredentialRequestOptionsJSON>({
+    method: 'GET',
+    url: app.forum.attribute('apiUrl') + '/passkey/confirm-options',
+  });
+}
+
+export async function submitConfirmation(
+  body: { password: string } | { credential: AuthenticationResponseJSON },
+  errorHandler?: (err: RequestError) => void
+): Promise<void> {
+  await app.request({
+    method: 'POST',
+    url: app.forum.attribute('apiUrl') + '/passkey/confirm',
+    body,
+    errorHandler,
+  });
+}
+
 export async function fetchRegistrationOptions(): Promise<PublicKeyCredentialCreationOptionsJSON> {
   return app.request<PublicKeyCredentialCreationOptionsJSON>({
     method: 'GET',
     url: app.forum.attribute('apiUrl') + '/passkey/registration-options',
+    errorHandler: confirmationErrorHandler,
   });
 }
 
@@ -63,6 +86,7 @@ export async function submitRegistration(
     method: 'POST',
     url: app.forum.attribute('apiUrl') + '/passkey/registration',
     body: { credential, deviceName },
+    errorHandler: confirmationErrorHandler,
   });
 }
 

@@ -77,6 +77,9 @@ class PasskeyResource extends AbstractDatabaseResource
                 ->minLength(1)
                 ->maxLength(64),
 
+            Schema\Integer::make('userId')
+                ->property('user_id'),
+
             Schema\Str::make('aaguid'),
 
             Schema\Str::make('authenticatorName')
@@ -112,20 +115,6 @@ class PasskeyResource extends AbstractDatabaseResource
 
     public function scope(Builder $query, JsonApiContext $context): void
     {
-        /** @var Context $context */
-        $actor = $context->getActor();
-
-        if ($actor->isGuest()) {
-            $query->whereRaw('1 = 0');
-
-            return;
-        }
-
-        // Admins see every passkey for support flows.
-        if ($actor->isAdmin()) {
-            return;
-        }
-
-        $query->where('user_id', $actor->id);
+        $query->whereVisibleTo($context->getActor());
     }
 }

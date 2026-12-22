@@ -12,8 +12,11 @@
 namespace Datlechin\Passkey;
 
 use Datlechin\Passkey\Access\PasskeyPolicy;
+use Datlechin\Passkey\Access\ScopePasskeyVisibility;
 use Datlechin\Passkey\Api\Resource\PasskeyResource;
 use Datlechin\Passkey\Controller\BulkRevokeController;
+use Datlechin\Passkey\Controller\ConfirmController;
+use Datlechin\Passkey\Controller\ConfirmOptionsController;
 use Datlechin\Passkey\Controller\LoginController;
 use Datlechin\Passkey\Controller\LoginOptionsController;
 use Datlechin\Passkey\Controller\RegistrationController;
@@ -21,18 +24,25 @@ use Datlechin\Passkey\Controller\RegistrationOptionsController;
 use Datlechin\Passkey\Controller\WellKnownController;
 use Datlechin\Passkey\Event\PasskeyBulkRevoked;
 use Datlechin\Passkey\Event\PasskeyCounterRegression;
+use Datlechin\Passkey\Event\PasskeyRegistered;
 use Datlechin\Passkey\Event\PasskeyRevoked;
 use Datlechin\Passkey\Listener\SendBackupStatusChangedEmail;
 use Datlechin\Passkey\Listener\SendBulkRevokedEmail;
 use Datlechin\Passkey\Listener\SendCounterRegressionEmail;
+use Datlechin\Passkey\Listener\SendPasswordChangedEmail;
+use Datlechin\Passkey\Listener\SendRegisteredEmail;
 use Datlechin\Passkey\Listener\SendRevokedEmail;
 use Datlechin\Passkey\Model\Passkey;
+use Datlechin\Passkey\Search\PasskeySearcher;
+use Datlechin\Passkey\Search\UserFilter;
+use Datlechin\Passkey\Throttle\ConfirmThrottler;
 use Datlechin\Passkey\Throttle\PasskeyLoginThrottler;
 use Flarum\Api\Resource\GroupResource;
 use Flarum\Api\Schema;
 use Flarum\Extend;
 use Flarum\Group\Group;
-use Flarum\User\Event\LoggedIn;
+use Flarum\Search\Database\DatabaseSearchDriver;
+use Flarum\User\Event\PasswordChanged;
 use Flarum\User\User;
 use Tobyz\JsonApiServer\Context as JsonApiContext;
 use Webauthn\Event\BackupStatusChangedEvent;
@@ -54,6 +64,8 @@ return [
     (new Extend\Routes('api'))
         ->get('/passkey/login-options', 'datlechin-passkey.login-options', LoginOptionsController::class)
         ->post('/passkey/login', 'datlechin-passkey.login', LoginController::class)
+        ->get('/passkey/confirm-options', 'datlechin-passkey.confirm-options', ConfirmOptionsController::class)
+        ->post('/passkey/confirm', 'datlechin-passkey.confirm', ConfirmController::class)
         ->get('/passkey/registration-options', 'datlechin-passkey.registration-options', RegistrationOptionsController::class)
         ->post('/passkey/registration', 'datlechin-passkey.registration', RegistrationController::class)
         ->delete('/passkey/bulk-revoke', 'datlechin-passkey.bulk-revoke', BulkRevokeController::class),
@@ -92,10 +104,23 @@ return [
     (new Extend\Policy())
         ->modelPolicy(Passkey::class, PasskeyPolicy::class),
 
+    (new Extend\ModelVisibility(Passkey::class))
+        ->scope(ScopePasskeyVisibility::class),
+
+    (new Extend\SearchDriver(DatabaseSearchDriver::class))
+        ->addSearcher(Passkey::class, PasskeySearcher::class)
+        ->addFilter(PasskeySearcher::class, UserFilter::class),
+
+    (new Extend\ErrorHandling())
+        ->status('passkey_confirmation_required', 403),
+
     (new Extend\ThrottleApi())
-        ->set('datlechin-passkey.login', PasskeyLoginThrottler::class),
+        ->set('datlechin-passkey.login', PasskeyLoginThrottler::class)
+        ->set('datlechin-passkey.confirm', ConfirmThrottler::class),
 
     (new Extend\Event())
+        ->listen(PasskeyRegistered::class, SendRegisteredEmail::class)
+        ->listen(PasswordChanged::class, SendPasswordChangedEmail::class)
         ->listen(PasskeyRevoked::class, SendRevokedEmail::class)
         ->listen(PasskeyBulkRevoked::class, SendBulkRevokedEmail::class)
         ->listen(PasskeyCounterRegression::class, SendCounterRegressionEmail::class)
@@ -105,7 +130,7 @@ return [
         ->default('datlechin-passkey.rp_id', '')
         ->default('datlechin-passkey.rp_name', '')
         ->default('datlechin-passkey.related_origins', '')
-        ->default('datlechin-passkey.user_verification', 'preferred')
+        ->default('datlechin-passkey.user_verification', 'required')
         ->default('datlechin-passkey.attestation', 'none')
         ->default('datlechin-passkey.throttle_per_minute', 10),
 

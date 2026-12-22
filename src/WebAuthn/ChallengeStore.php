@@ -13,21 +13,11 @@ namespace Datlechin\Passkey\WebAuthn;
 
 use Illuminate\Contracts\Session\Session;
 
-/**
- * Stores per-ceremony WebAuthn challenges in the user's HTTP session.
- *
- * A challenge is a single-use nonce: it is consumed by {@see take()} as part of
- * verification, so a stolen or replayed assertion targeting the same challenge
- * will fail because the second lookup returns null.
- *
- * Two namespaces are used so that an in-flight registration does not collide
- * with an in-flight assertion (e.g. a user adding a second passkey while the
- * login modal is still open in another tab).
- */
 class ChallengeStore
 {
     public const REGISTRATION_KEY = 'datlechin-passkey.registration_options';
     public const ASSERTION_KEY = 'datlechin-passkey.assertion_options';
+    public const CONFIRMATION_KEY = 'datlechin-passkey.confirmation_options';
 
     public function putRegistration(Session $session, string $serializedOptions): void
     {
@@ -47,6 +37,16 @@ class ChallengeStore
     public function takeAssertion(Session $session): ?string
     {
         return $this->take($session, self::ASSERTION_KEY);
+    }
+
+    public function putConfirmation(Session $session, string $serializedOptions): void
+    {
+        $session->put(self::CONFIRMATION_KEY, $serializedOptions);
+    }
+
+    public function takeConfirmation(Session $session): ?string
+    {
+        return $this->take($session, self::CONFIRMATION_KEY);
     }
 
     private function take(Session $session, string $key): ?string
