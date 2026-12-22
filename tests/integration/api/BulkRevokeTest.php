@@ -43,11 +43,6 @@ class BulkRevokeTest extends TestCase
                 $this->passkeyRow(2, 2, 'iPhone'),
                 $this->passkeyRow(3, 3, 'Windows'),
             ],
-            'login_providers' => [
-                ['user_id' => 2, 'provider' => 'passkey', 'identifier' => 'cred-1', 'created_at' => Carbon::now(), 'last_login_at' => Carbon::now()],
-                ['user_id' => 2, 'provider' => 'passkey', 'identifier' => 'cred-2', 'created_at' => Carbon::now(), 'last_login_at' => Carbon::now()],
-                ['user_id' => 3, 'provider' => 'passkey', 'identifier' => 'cred-3', 'created_at' => Carbon::now(), 'last_login_at' => Carbon::now()],
-            ],
         ]);
     }
 
@@ -79,10 +74,6 @@ class BulkRevokeTest extends TestCase
         // Owner's two passkeys are gone; the other user's row is untouched.
         $this->assertSame(0, $this->countPasskeys(2));
         $this->assertSame(1, $this->countPasskeys(3));
-
-        // Owner's login_providers are gone; the other user's link is untouched.
-        $this->assertSame(0, $this->countProviders(2));
-        $this->assertSame(1, $this->countProviders(3));
 
         // Single bulk event with the right count and actor.
         $this->assertCount(1, $captured);
@@ -137,17 +128,6 @@ class BulkRevokeTest extends TestCase
     {
         $rows = $this->app()->getContainer()->make('db')
             ->table('passkeys')->where('user_id', $userId)->get()->all();
-
-        return count($rows);
-    }
-
-    private function countProviders(int $userId): int
-    {
-        $rows = $this->app()->getContainer()->make('db')
-            ->table('login_providers')
-            ->where('user_id', $userId)
-            ->where('provider', 'passkey')
-            ->get()->all();
 
         return count($rows);
     }

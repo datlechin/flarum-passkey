@@ -63,17 +63,6 @@ class Passkey extends AbstractModel
         'updated_at' => 'datetime',
     ];
 
-    protected static function booted(): void
-    {
-        // Cascade login_providers cleanup for delete paths that bypass the
-        // API resource (admin tools, GDPR erasure, raw Eloquent).
-        static::deleted(function (Passkey $passkey) {
-            \Flarum\User\LoginProvider::where('provider', 'passkey')
-                ->where('identifier', $passkey->getProviderIdentifier())
-                ->delete();
-        });
-    }
-
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
@@ -108,11 +97,6 @@ class Passkey extends AbstractModel
         $this->backup_eligible = (bool) $record->backupEligible;
         $this->backup_state = (bool) $record->backupStatus;
         $this->uv_initialized = (bool) $record->uvInitialized;
-    }
-
-    public function getProviderIdentifier(): string
-    {
-        return $this->credential_id;
     }
 
     public static function base64UrlEncode(string $raw): string

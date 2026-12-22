@@ -21,7 +21,7 @@ Built on W3C WebAuthn Level 3 with [`web-auth/webauthn-lib`](https://github.com/
 ### Onboarding
 
 - Suggest a passkey modal after a successful password sign-in. Dismissable, with a 30-day cool-down.
-- Per-group "Require passkey" toggle on the standard Edit Group modal. Members of flagged groups see a sticky banner until they register one.
+- Per-group "Remind members to add a passkey" toggle on the standard Edit Group modal. Members see a banner until they add one; password login keeps working.
 
 ### Manage
 
@@ -48,16 +48,17 @@ Built on W3C WebAuthn Level 3 with [`web-auth/webauthn-lib`](https://github.com/
 ### Admin
 
 - Settings page: relying party id, display name, related origins, user verification, throttle.
-- Per-group "Require passkey" toggle on the standard Edit Group modal.
+- Per-group passkey reminder toggle on the standard Edit Group modal.
 - W3C related origins served at `/.well-known/webauthn`.
 
 ![Admin settings page](screenshots/admin-settings.png)
 
-![Require passkey toggle inside the Edit Group modal](screenshots/group-modal.png)
+![Passkey reminder toggle inside the Edit Group modal](screenshots/group-modal.png)
 
 ### Other
 
 - W3C WebAuthn Level 3, FIDO2.
+- Optional `flarum/audit` integration: adding, using and revoking passkeys is logged.
 - Optional `flarum/gdpr` integration: passkeys are exported on data request, and revoked when the user is anonymised or deleted.
 - Locales: English, Vietnamese.
 
@@ -89,7 +90,7 @@ Open `Admin → Extensions → Passkey`.
 | User verification | required | `preferred` also accepts passkeys used without a biometric or PIN, so a stolen security key is enough to sign in. |
 | Failed passkey logins per minute, per IP | 10 | Throttler on `/api/passkey/login`. |
 
-The "Require passkey" toggle for each group lives on the Edit Group modal in `Admin → Permissions`.
+The passkey reminder toggle for each group lives on the Edit Group modal in `Admin → Permissions`.
 
 ### Relying Party ID
 
@@ -105,7 +106,7 @@ If the same Flarum is reachable from more than one origin (for example, a forum 
 
 If a user loses every passkey, they sign in with their password and the existing forgot-password flow handles forgotten passwords. The extension does not change that path.
 
-If a group has "Require passkey" turned on and an admin needs to recover a stuck user, the admin can revoke that user's passkeys via the API. The sticky banner reappears with a fresh registration prompt on next page load.
+If a group has the passkey reminder turned on and an admin needs to recover a stuck user, the admin can revoke that user's passkeys via the API. The sticky banner reappears with a fresh registration prompt on next page load.
 
 ## Events
 

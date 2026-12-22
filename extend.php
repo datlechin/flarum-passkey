@@ -26,6 +26,7 @@ use Datlechin\Passkey\Event\PasskeyBulkRevoked;
 use Datlechin\Passkey\Event\PasskeyCounterRegression;
 use Datlechin\Passkey\Event\PasskeyRegistered;
 use Datlechin\Passkey\Event\PasskeyRevoked;
+use Datlechin\Passkey\Event\PasskeyUsed;
 use Datlechin\Passkey\Listener\SendBackupStatusChangedEmail;
 use Datlechin\Passkey\Listener\SendBulkRevokedEmail;
 use Datlechin\Passkey\Listener\SendCounterRegressionEmail;
@@ -150,14 +151,29 @@ return [
     (new Extend\Model(User::class))
         ->hasMany('passkeys', Passkey::class, 'user_id'),
 
-    // When a passkey row is deleted (revoke, GDPR erasure, user delete cascade)
-    // also drop the matching login_providers link so the credential id can be
-    // re-registered later under a different account if a future user happens to
-    // generate the same byte sequence (vanishingly unlikely, but cheap to do).
     (new Extend\Conditional())
         ->whenExtensionEnabled('flarum-gdpr', function () {
             return [
                 (new \Flarum\Gdpr\Extend\UserData())->addType(GDPR\Passkeys::class),
             ];
-        }),
+        })
+        ->whenExtensionEnabled('flarum-audit', fn () => [
+            (new \Flarum\Audit\Extend\Audit())
+                ->listen(PasskeyRegistered::class, 'user.passkey_added', fn (PasskeyRegistered $event) => [
+                    'user_id' => $event->user->id,
+                    'device' => $event->passkey->device_name,
+                ])
+                ->listen(PasskeyRevoked::class, 'user.passkey_revoked', fn (PasskeyRevoked $event) => [
+                    'user_id' => $event->owner->id,
+                    'device' => $event->passkey->device_name,
+                ])
+                ->listen(PasskeyBulkRevoked::class, 'user.passkeys_revoked', fn (PasskeyBulkRevoked $event) => [
+                    'user_id' => $event->owner->id,
+                    'count' => $event->count,
+                ])
+                ->listen(PasskeyUsed::class, 'user.logged_in_with_passkey', fn (PasskeyUsed $event) => [
+                    'user_id' => $event->user->id,
+                    'device' => $event->passkey->device_name,
+                ]),
+        ]),
 ];

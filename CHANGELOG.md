@@ -19,6 +19,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Passkey challenges expire after five and a half minutes, and the browser prompt after five minutes instead of one (#16).
 - New accounts get a random WebAuthn user handle instead of their user id. Existing passkeys keep working (#17).
 - The login throttle counts failed attempts only. Adding passkeys is throttled too (#15, #17).
+- The group setting says what it does: it reminds members to add a passkey, and never blocked password login (#12).
+- Passkeys no longer add rows to `login_providers`, which made `flarum/gdpr` skip its password check on erasure requests (#14).
+- `flarum/audit` logs passkeys being added, used and revoked.
 
 ### Removed
 

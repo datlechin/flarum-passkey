@@ -17,7 +17,7 @@ datlechin-passkey:
       not_now: Not now
 
     required:
-      body: Your role requires you to register a passkey before you can continue.
+      body: Your group is asked to use passkeys. Add one to your account.
       set_up: Set up now
 
     settings:
@@ -163,5 +163,14 @@ datlechin-passkey:
       throttle_label: Failed passkey logins allowed per minute, per IP address
 
     group_modal:
-      require_passkey: Require passkey for this group
-      require_passkey_help: Members will be reminded with a sticky banner until they register at least one passkey.
+      require_passkey: Remind members to add a passkey
+      require_passkey_help: Members see a banner until they add one. They can still log in with their password.
+
+flarum-audit:
+  lib:
+    browser:
+      user:
+        passkey_added: "Added passkey {device} to {username}'s account"
+        logged_in_with_passkey: "Logged in {username} account using passkey {device}"
+        passkey_revoked: "Revoked passkey {device} from {username}'s account"
+        passkeys_revoked: "Revoked all {count} passkeys from {username}'s account"
