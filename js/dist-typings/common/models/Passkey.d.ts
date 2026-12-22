@@ -1,6 +1,7 @@
 import Model from 'flarum/common/Model';
 export default class Passkey extends Model {
     deviceName(): string;
+    userId(): number;
     aaguid(): string | null;
     authenticatorName(): string | null;
     transports(): string[];

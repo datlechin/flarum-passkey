@@ -1,11 +1,5 @@
 import type { PublicKeyCredentialCreationOptionsJSON, PublicKeyCredentialRequestOptionsJSON, RegistrationResponseJSON, AuthenticationResponseJSON } from '@simplewebauthn/browser';
-/**
- * Discriminated error class so callers can branch on cause without parsing
- * messages. The browser surfaces a {@link DOMException} for almost every
- * failure mode (NotAllowedError for cancellation or timeout, NotSupportedError
- * when no compatible authenticator is available, InvalidStateError when a
- * credential is already enrolled). We translate those into a single shape.
- */
+import type RequestError from 'flarum/common/utils/RequestError';
 export declare class PasskeyClientError extends Error {
     readonly kind: 'unsupported' | 'cancelled' | 'invalid_state' | 'security' | 'unknown';
     readonly cause?: unknown;
@@ -13,6 +7,13 @@ export declare class PasskeyClientError extends Error {
 }
 export declare function isSupported(): boolean;
 export declare function isAutofillSupported(): Promise<boolean>;
+export declare function isConfirmationRequired(err: unknown): boolean;
+export declare function fetchConfirmOptions(): Promise<PublicKeyCredentialRequestOptionsJSON>;
+export declare function submitConfirmation(body: {
+    password: string;
+} | {
+    credential: AuthenticationResponseJSON;
+}, errorHandler?: (err: RequestError) => void): Promise<void>;
 export declare function fetchRegistrationOptions(): Promise<PublicKeyCredentialCreationOptionsJSON>;
 export declare function performRegistration(options: PublicKeyCredentialCreationOptionsJSON, useAutoRegister?: boolean): Promise<RegistrationResponseJSON>;
 export declare function submitRegistration(credential: RegistrationResponseJSON, deviceName: string): Promise<{
