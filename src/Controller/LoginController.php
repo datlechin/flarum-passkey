@@ -22,14 +22,12 @@ use Flarum\Http\SessionAccessToken;
 use Flarum\Http\SessionAuthenticator;
 use Flarum\User\Event\LoggedIn;
 use Flarum\User\Exception\NotAuthenticatedException;
-use Flarum\User\LoginProvider;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Support\Arr;
 use Laminas\Diactoros\Response\JsonResponse;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
-use Psr\Log\LoggerInterface;
 
 class LoginController implements RequestHandlerInterface
 {
@@ -39,7 +37,6 @@ class LoginController implements RequestHandlerInterface
         private readonly SessionAuthenticator $authenticator,
         private readonly Rememberer $rememberer,
         private readonly Dispatcher $events,
-        private readonly LoggerInterface $logger,
         private readonly PasskeyLoginThrottler $throttler,
     ) {
     }
@@ -70,15 +67,6 @@ class LoginController implements RequestHandlerInterface
         $user = $passkey->user;
         if (! $user->is_email_confirmed || ! $user->can('viewForum')) {
             throw new NotAuthenticatedException;
-        }
-
-        $loginProviderUser = LoginProvider::logIn('passkey', $passkey->getProviderIdentifier());
-        if ($loginProviderUser === null || $loginProviderUser->id !== $user->id) {
-            $this->logger->error('Passkey verified but login_providers link missing or mismatched', [
-                'user_id' => $user->id,
-                'passkey_id' => $passkey->id,
-            ]);
-            throw new PasskeyVerificationException;
         }
 
         $token = $remember

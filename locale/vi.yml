@@ -17,7 +17,7 @@ datlechin-passkey:
       not_now: Để sau
 
     required:
-      body: Vai trò của bạn yêu cầu phải đăng ký passkey để tiếp tục.
+      body: Nhóm của bạn được đề nghị dùng passkey. Hãy thêm một passkey vào tài khoản.
       set_up: Thiết lập ngay
 
     settings:
@@ -163,5 +163,14 @@ datlechin-passkey:
       throttle_label: Số lần đăng nhập passkey sai cho phép mỗi phút trên mỗi IP
 
     group_modal:
-      require_passkey: Bắt buộc passkey cho nhóm này
-      require_passkey_help: Thành viên sẽ thấy banner nhắc nhở cho đến khi đăng ký ít nhất một passkey.
+      require_passkey: Nhắc thành viên thêm passkey
+      require_passkey_help: Thành viên thấy banner cho đến khi thêm passkey. Họ vẫn đăng nhập được bằng mật khẩu.
+
+flarum-audit:
+  lib:
+    browser:
+      user:
+        passkey_added: "Thêm passkey {device} vào tài khoản {username}"
+        logged_in_with_passkey: "Đăng nhập tài khoản {username} bằng passkey {device}"
+        passkey_revoked: "Thu hồi passkey {device} khỏi tài khoản {username}"
+        passkeys_revoked: "Thu hồi cả {count} passkey khỏi tài khoản {username}"

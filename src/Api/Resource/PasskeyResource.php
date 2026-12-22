@@ -19,7 +19,6 @@ use Flarum\Api\Resource\AbstractDatabaseResource;
 use Flarum\Api\Schema;
 use Flarum\Api\Sort\SortColumn;
 use Flarum\Http\RequestUtil;
-use Flarum\User\LoginProvider;
 use Illuminate\Database\Eloquent\Builder;
 use Tobyz\JsonApiServer\Context as JsonApiContext;
 
@@ -54,17 +53,12 @@ class PasskeyResource extends AbstractDatabaseResource
                     /** @var Passkey $passkey */
                     $passkey = $context->model;
 
-                    LoginProvider::where('provider', 'passkey')
-                        ->where('identifier', $passkey->getProviderIdentifier())
-                        ->delete();
-
                     $this->events->dispatch(new PasskeyRevoked(
                         owner: $passkey->user,
                         actor: RequestUtil::getActor($context->request),
                         passkey: $passkey,
                     ));
                 }),
-
         ];
     }
 

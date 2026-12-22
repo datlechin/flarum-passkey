@@ -15,19 +15,6 @@ use Datlechin\Passkey\Model\Passkey;
 use Flarum\Gdpr\Data\Type;
 use Illuminate\Support\Arr;
 
-/**
- * Adds the user's registered passkeys to a GDPR data export.
- *
- * The credential's public key, transports, and AAGUID identify the credential
- * but never leak secret material, the private key never leaves the
- * authenticator. We still drop the raw `public_key_cose` blob from the export
- * because it is binary and tells the owner nothing they cannot already see in
- * their authenticator. Everything that is meaningful for the data subject
- * (device label, transports, sync state, last-used timestamps) is included.
- *
- * On erasure, every passkey row for the user is deleted. Cascading model
- * boot hooks remove the corresponding `login_providers` entries automatically.
- */
 class Passkeys extends Type
 {
     public static function piiFields(): array

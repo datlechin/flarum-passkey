@@ -15,25 +15,17 @@ use Datlechin\Passkey\Event\PasskeyBulkRevoked;
 use Datlechin\Passkey\Model\Passkey;
 use Flarum\Http\RequestUtil;
 use Flarum\User\Exception\NotAuthenticatedException;
-use Flarum\User\LoginProvider;
 use Illuminate\Contracts\Events\Dispatcher;
-use Illuminate\Database\ConnectionInterface;
 use Laminas\Diactoros\Response\EmptyResponse;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 
-/**
- * Wipes every passkey on the authenticated actor's account in one transaction.
- * Lives outside PasskeyResource because the variable `/passkeys/{id}` route
- * shadows static siblings. Uses mass-delete to skip the Eloquent `deleted`
- * boot event (which would queue one PasskeyRevoked email per credential).
- */
+// Outside PasskeyResource because its /passkeys/{id} route shadows static siblings.
 class BulkRevokeController implements RequestHandlerInterface
 {
     public function __construct(
         private readonly Dispatcher $events,
-        private readonly ConnectionInterface $db,
     ) {
     }
 
@@ -44,13 +36,7 @@ class BulkRevokeController implements RequestHandlerInterface
             throw new NotAuthenticatedException;
         }
 
-        $count = $this->db->transaction(function () use ($actor): int {
-            LoginProvider::where('user_id', $actor->id)
-                ->where('provider', 'passkey')
-                ->delete();
-
-            return (int) Passkey::query()->where('user_id', $actor->id)->delete();
-        });
+        $count = Passkey::query()->where('user_id', $actor->id)->delete();
 
         if ($count === 0) {
             return new EmptyResponse(204);

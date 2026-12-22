@@ -15,10 +15,6 @@ use Datlechin\Passkey\Model\Passkey;
 use Flarum\User\User;
 use Psr\Http\Message\ServerRequestInterface;
 
-/**
- * Dispatched after a user has successfully registered a new passkey, both the
- * `passkeys` row and the `login_providers` link have been persisted.
- */
 final class PasskeyRegistered
 {
     public function __construct(

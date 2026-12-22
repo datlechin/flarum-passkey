@@ -20,9 +20,7 @@ use Datlechin\Passkey\WebAuthn\CredentialParser;
 use Datlechin\Passkey\WebAuthn\ServerFactory;
 use Flarum\Http\RequestUtil;
 use Flarum\User\Exception\NotAuthenticatedException;
-use Flarum\User\LoginProvider;
 use Illuminate\Contracts\Events\Dispatcher;
-use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Arr;
 use Laminas\Diactoros\Response\JsonResponse;
 use Psr\Http\Message\ResponseInterface;
@@ -40,7 +38,6 @@ class RegistrationController implements RequestHandlerInterface
         private readonly CredentialParser $parser,
         private readonly ChallengeStore $challengeStore,
         private readonly Dispatcher $events,
-        private readonly ConnectionInterface $db,
         private readonly LoggerInterface $logger,
         private readonly RecentAuthentication $recentAuthentication,
     ) {
@@ -89,34 +86,21 @@ class RegistrationController implements RequestHandlerInterface
             throw new PasskeyVerificationException;
         }
 
-        $passkey = $this->db->transaction(function () use ($credentialRecord, $actor, $deviceName, $request) {
-            $passkey = new Passkey;
-            $passkey->user_id = $actor->id;
-            $passkey->credential_id = Passkey::base64UrlEncode($credentialRecord->publicKeyCredentialId);
-            $passkey->user_handle = Passkey::base64UrlEncode($credentialRecord->userHandle);
-            $passkey->public_key_cose = Passkey::base64UrlEncode($credentialRecord->credentialPublicKey);
-            $passkey->signature_count = $credentialRecord->counter;
-            $passkey->transports = $credentialRecord->transports;
-            $passkey->aaguid = $credentialRecord->aaguid->toRfc4122();
-            $passkey->attestation_format = $credentialRecord->attestationType;
-            $passkey->backup_eligible = (bool) $credentialRecord->backupEligible;
-            $passkey->backup_state = (bool) $credentialRecord->backupStatus;
-            $passkey->uv_initialized = (bool) $credentialRecord->uvInitialized;
-            $passkey->device_name = $deviceName;
-            $passkey->user_agent_summary = mb_substr((string) ($request->getServerParams()['HTTP_USER_AGENT'] ?? ''), 0, 255) ?: null;
-            $passkey->save();
-
-            // Use the hasMany relation so `user_id` is auto-set from the parent
-            // user. LoginProvider's `$fillable` is `['provider', 'identifier']`
-            // only, so mass-assigning `user_id` via firstOrCreate() would silently
-            // drop it and the resulting INSERT would fail the FK to users.
-            $actor->loginProviders()->firstOrCreate([
-                'provider' => 'passkey',
-                'identifier' => $passkey->getProviderIdentifier(),
-            ]);
-
-            return $passkey;
-        });
+        $passkey = new Passkey;
+        $passkey->user_id = $actor->id;
+        $passkey->credential_id = Passkey::base64UrlEncode($credentialRecord->publicKeyCredentialId);
+        $passkey->user_handle = Passkey::base64UrlEncode($credentialRecord->userHandle);
+        $passkey->public_key_cose = Passkey::base64UrlEncode($credentialRecord->credentialPublicKey);
+        $passkey->signature_count = $credentialRecord->counter;
+        $passkey->transports = $credentialRecord->transports;
+        $passkey->aaguid = $credentialRecord->aaguid->toRfc4122();
+        $passkey->attestation_format = $credentialRecord->attestationType;
+        $passkey->backup_eligible = (bool) $credentialRecord->backupEligible;
+        $passkey->backup_state = (bool) $credentialRecord->backupStatus;
+        $passkey->uv_initialized = (bool) $credentialRecord->uvInitialized;
+        $passkey->device_name = $deviceName;
+        $passkey->user_agent_summary = mb_substr((string) ($request->getServerParams()['HTTP_USER_AGENT'] ?? ''), 0, 255) ?: null;
+        $passkey->save();
 
         $this->events->dispatch(new PasskeyRegistered($actor, $passkey, $request));
 
