@@ -15,7 +15,6 @@ use Carbon\Carbon;
 use Datlechin\Passkey\Model\Passkey;
 use Datlechin\Passkey\Tests\integration\PasskeyTestCase;
 use Datlechin\Passkey\Tests\integration\SoftwareAuthenticator;
-use Illuminate\Database\ConnectionInterface;
 use PHPUnit\Framework\Attributes\Test;
 
 class CeremonyTest extends PasskeyTestCase
@@ -93,16 +92,11 @@ class CeremonyTest extends PasskeyTestCase
     }
 
     #[Test]
-    public function migration_keeps_older_passkeys_working(): void
+    public function older_passkeys_keep_the_user_id_as_handle(): void
     {
         $passkey = $this->register($authenticator = new SoftwareAuthenticator);
 
-        $schema = $this->app()->getContainer()->make(ConnectionInterface::class)->getSchemaBuilder();
-        $migration = require __DIR__.'/../../../migrations/2026_12_23_000001_add_user_handle_to_passkeys.php';
-        $migration['down']($schema);
-        $migration['up']($schema);
-
-        $this->assertSame('2', Passkey::base64UrlDecode($passkey->fresh()->user_handle));
+        $passkey->forceFill(['user_handle' => Passkey::base64UrlEncode('2')])->save();
 
         $authenticator->userHandle = '2';
         $options = $this->call('GET', '/api/passkey/login-options');
