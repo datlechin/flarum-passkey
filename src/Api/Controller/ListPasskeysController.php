@@ -54,12 +54,11 @@ class ListPasskeysController extends AbstractListController
         $limit = $this->extractLimit($request);
         $offset = $this->extractOffset($request);
 
-        $query = Passkey::query();
+        $query = Passkey::query()->whereVisibleTo($actor);
 
-        // Admins see every passkey for support flows; everyone else is pinned
-        // to their own credentials.
-        if (! $actor->isAdmin()) {
-            $query->where('user_id', $actor->id);
+        $userId = $this->extractFilter($request)['user'] ?? null;
+        if ($userId !== null) {
+            $query->where('user_id', (int) $userId);
         }
 
         foreach ((array) $sort as $field => $order) {

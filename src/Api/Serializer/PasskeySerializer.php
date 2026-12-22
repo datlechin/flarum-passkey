@@ -41,6 +41,7 @@ class PasskeySerializer extends AbstractSerializer
 
         return [
             'deviceName' => $passkey->device_name,
+            'userId' => $passkey->user_id,
             'aaguid' => $passkey->aaguid,
             'authenticatorName' => $passkey->authenticator_name,
             'transports' => $passkey->transports,

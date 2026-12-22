@@ -11,6 +11,7 @@
 
 namespace Datlechin\Passkey\Controller;
 
+use Datlechin\Passkey\Auth\RecentAuthentication;
 use Datlechin\Passkey\Model\Passkey;
 use Datlechin\Passkey\WebAuthn\ChallengeStore;
 use Datlechin\Passkey\WebAuthn\OptionsBuilder;
@@ -22,17 +23,13 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 
-/**
- * Issues PublicKeyCredentialCreationOptions for a logged-in user adding a new
- * passkey. The serialized options are stashed in the session so the matching
- * registration endpoint can verify the same challenge.
- */
 class RegistrationOptionsController implements RequestHandlerInterface
 {
     public function __construct(
         private readonly ServerFactory $server,
         private readonly OptionsBuilder $optionsBuilder,
         private readonly ChallengeStore $challengeStore,
+        private readonly RecentAuthentication $recentAuthentication,
     ) {
     }
 
@@ -42,6 +39,8 @@ class RegistrationOptionsController implements RequestHandlerInterface
         if ($actor->isGuest()) {
             throw new NotAuthenticatedException;
         }
+
+        $this->recentAuthentication->assertRecent($request);
 
         $existing = Passkey::where('user_id', $actor->id)->get()->all();
 

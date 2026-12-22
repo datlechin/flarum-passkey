@@ -5,6 +5,10 @@ export default class Passkey extends Model {
     return Model.attribute<string>('deviceName').call(this);
   }
 
+  userId() {
+    return Model.attribute<number>('userId').call(this);
+  }
+
   aaguid() {
     return Model.attribute<string | null>('aaguid').call(this);
   }
