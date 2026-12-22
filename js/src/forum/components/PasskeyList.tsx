@@ -7,12 +7,15 @@ import humanTime from 'flarum/common/helpers/humanTime';
 import extractText from 'flarum/common/utils/extractText';
 import ItemList from 'flarum/common/utils/ItemList';
 import type Mithril from 'mithril';
+import type User from 'flarum/common/models/User';
 import type Passkey from '../../common/models/Passkey';
 import AddPasskeyModal from './AddPasskeyModal';
 import RenamePasskeyModal from './RenamePasskeyModal';
 import { isSupported, bulkRevoke } from '../lib/webauthn';
 
-export interface IPasskeyListAttrs extends ComponentAttrs {}
+export interface IPasskeyListAttrs extends ComponentAttrs {
+  user: User;
+}
 
 export default class PasskeyList extends Component<IPasskeyListAttrs> {
   protected loaded = false;
@@ -38,19 +41,25 @@ export default class PasskeyList extends Component<IPasskeyListAttrs> {
           this.passkeys.map((p) => this.itemView(p))
         )}
 
-        <div className="PasskeyList-actions">
-          <Button className="Button" icon="fas fa-plus" disabled={!isSupported()} onclick={this.openAdd.bind(this)}>
-            {app.translator.trans('datlechin-passkey.forum.settings.add_button')}
-          </Button>
-
-          {this.passkeys.length > 0 && (
-            <Button className="Button Button--link" loading={this.bulkLoading} onclick={this.bulkRevoke.bind(this)}>
-              {app.translator.trans('datlechin-passkey.forum.settings.bulk_revoke_button')}
+        {this.isOwn() && (
+          <div className="PasskeyList-actions">
+            <Button className="Button" icon="fas fa-plus" disabled={!isSupported()} onclick={this.openAdd.bind(this)}>
+              {app.translator.trans('datlechin-passkey.forum.settings.add_button')}
             </Button>
-          )}
-        </div>
+
+            {this.passkeys.length > 0 && (
+              <Button className="Button Button--link" loading={this.bulkLoading} onclick={this.bulkRevoke.bind(this)}>
+                {app.translator.trans('datlechin-passkey.forum.settings.bulk_revoke_button')}
+              </Button>
+            )}
+          </div>
+        )}
       </div>
     );
+  }
+
+  protected isOwn(): boolean {
+    return this.attrs.user === app.session.user;
   }
 
   protected itemView(passkey: Passkey): Mithril.Children {
@@ -139,13 +148,15 @@ export default class PasskeyList extends Component<IPasskeyListAttrs> {
   protected itemActions(passkey: Passkey): ItemList<Mithril.Children> {
     const items = new ItemList<Mithril.Children>();
 
-    items.add(
-      'rename',
-      <Button className="Button Button--inverted" icon="fas fa-pen" onclick={() => this.openRename(passkey)}>
-        {app.translator.trans('datlechin-passkey.forum.settings.list.rename_button')}
-      </Button>,
-      20
-    );
+    if (this.isOwn()) {
+      items.add(
+        'rename',
+        <Button className="Button Button--inverted" icon="fas fa-pen" onclick={() => this.openRename(passkey)}>
+          {app.translator.trans('datlechin-passkey.forum.settings.list.rename_button')}
+        </Button>,
+        20
+      );
+    }
 
     items.add(
       'revoke',
@@ -163,7 +174,7 @@ export default class PasskeyList extends Component<IPasskeyListAttrs> {
     m.redraw();
 
     app.store
-      .find<Passkey[]>('passkeys')
+      .find<Passkey[]>('passkeys', { filter: { user: this.attrs.user.id()! } })
       .then((passkeys) => {
         this.passkeys = passkeys;
         this.loaded = true;

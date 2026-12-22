@@ -31,6 +31,12 @@ datlechin-passkey:
         device_name_placeholder: ví dụ iPhone, MacBook, YubiKey
         register_button: Đăng ký
         cancel_button: Hủy
+        confirm_text: Bạn đã đăng nhập từ khá lâu. Hãy xác nhận đó là bạn trước khi thêm passkey.
+        confirm_password_placeholder: Mật khẩu hiện tại
+        confirm_password_button: Xác nhận
+        confirm_passkey_button: Dùng passkey có sẵn
+        confirm_no_password_text: Không có mật khẩu? Đăng xuất, đăng nhập lại rồi thêm passkey.
+        incorrect_password_message: Mật khẩu không đúng.
       bulk_revoke_modal:
         body: "Thu hồi cả {count} passkey? Sau đó bạn sẽ không đăng nhập bằng passkey nào được nữa."
       list:
@@ -67,6 +73,30 @@ datlechin-passkey:
     delete_description: Tất cả passkey của user này được xóa.
 
   email:
+    registered:
+      subject: "Một passkey vừa được thêm vào tài khoản {forum} của bạn"
+      body: |
+        Chào {username},
+
+        Passkey "{device}" vừa được thêm vào tài khoản của bạn trên {forum}. Passkey này đăng nhập được mà không cần mật khẩu.
+
+        Nếu không phải bạn, hãy thu hồi passkey và đăng xuất mọi phiên ở trang bảo mật, sau đó đặt lại mật khẩu:
+        {url}
+
+        {forum}
+
+    password_changed:
+      subject: "Kiểm tra passkey trên tài khoản {forum} của bạn"
+      body: |
+        Chào {username},
+
+        Mật khẩu tài khoản của bạn trên {forum} vừa được đổi. Đổi mật khẩu không gỡ passkey: {count} passkey vẫn đăng nhập được.
+
+        Nếu bạn đổi vì có người khác vào được tài khoản, hãy thu hồi passkey nào bạn không nhận ra:
+        {url}
+
+        {forum}
+
     revoked:
       subject: "Một passkey đã bị gỡ khỏi tài khoản {forum} của bạn"
       body: |
@@ -130,7 +160,6 @@ datlechin-passkey:
       user_verification_label: Xác minh người dùng
       user_verification_required: Bắt buộc (luôn yêu cầu sinh trắc hoặc PIN)
       user_verification_preferred: Ưu tiên (yêu cầu nếu thiết bị hỗ trợ)
-      user_verification_discouraged: Không khuyến nghị (chỉ chạm, kém an toàn)
       attestation_label: Mức attestation
       attestation_none: Không (khuyên dùng)
       attestation_indirect: Gián tiếp
