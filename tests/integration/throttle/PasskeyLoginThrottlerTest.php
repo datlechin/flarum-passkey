@@ -15,6 +15,7 @@ use Datlechin\Passkey\Throttle\PasskeyLoginThrottler;
 use Flarum\Settings\SettingsRepositoryInterface;
 use Flarum\Testing\integration\TestCase;
 use Illuminate\Cache\ArrayStore;
+use Illuminate\Cache\RateLimiter;
 use Illuminate\Cache\Repository;
 use Laminas\Diactoros\ServerRequest;
 use PHPUnit\Framework\Attributes\Test;
@@ -40,24 +41,24 @@ class PasskeyLoginThrottlerTest extends TestCase
     }
 
     #[Test]
-    public function it_allows_requests_below_the_limit(): void
+    public function it_has_no_opinion_below_the_limit(): void
     {
-        $throttler = $this->make($limit = 3);
+        $throttler = $this->make($limit = 2);
         $request = $this->buildRequest(routeName: 'datlechin-passkey.login', ip: '203.0.113.5');
 
-        $this->assertFalse($throttler($request));
-        $this->assertFalse($throttler($request));
-        $this->assertFalse($throttler($request));
+        $throttler->recordFailure($request);
+
+        $this->assertNull($throttler($request));
     }
 
     #[Test]
-    public function it_blocks_requests_at_or_above_the_limit(): void
+    public function it_blocks_after_too_many_failures(): void
     {
         $throttler = $this->make($limit = 2);
         $request = $this->buildRequest(routeName: 'datlechin-passkey.login', ip: '203.0.113.7');
 
-        $throttler($request);
-        $throttler($request);
+        $throttler->recordFailure($request);
+        $throttler->recordFailure($request);
 
         $this->assertTrue($throttler($request));
     }
@@ -70,19 +71,20 @@ class PasskeyLoginThrottlerTest extends TestCase
         $a = $this->buildRequest(routeName: 'datlechin-passkey.login', ip: '203.0.113.1');
         $b = $this->buildRequest(routeName: 'datlechin-passkey.login', ip: '203.0.113.2');
 
-        $throttler($a);
+        $throttler->recordFailure($a);
+
         $this->assertTrue($throttler($a));
-        $this->assertFalse($throttler($b));
+        $this->assertNull($throttler($b));
     }
 
     private function make(int $limit): PasskeyLoginThrottler
     {
-        $cache = new Repository(new ArrayStore());
+        $limiter = new RateLimiter(new Repository(new ArrayStore()));
 
         $settings = $this->app()->getContainer()->make(SettingsRepositoryInterface::class);
         $settings->set('datlechin-passkey.throttle_per_minute', (string) $limit);
 
-        return new PasskeyLoginThrottler($cache, $settings);
+        return new PasskeyLoginThrottler($limiter, $settings);
     }
 
     private function buildRequest(string $routeName, string $ip): ServerRequest

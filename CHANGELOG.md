@@ -14,8 +14,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - User verification defaults to `required`; `discouraged` is gone. Forums that saved `preferred` keep it (#11).
 - The security page only lists the passkeys of the user it belongs to, and "Revoke all" only shows on your own page (#13).
 
+### Changed
+
+- Passkey challenges expire after five and a half minutes, and the browser prompt after five minutes instead of one (#16).
+- New accounts get a random WebAuthn user handle instead of their user id. Existing passkeys keep working (#17).
+- The login throttle counts failed attempts only. Adding passkeys is throttled too (#15, #17).
+
+### Removed
+
+- The attestation setting. `direct` and `indirect` made registration fail on authenticators that send an attestation (#17).
+
 ### Fixed
 
+- Failed and malformed passkey requests return 400 instead of 500 (#17).
+- A challenge can no longer be reused after a failed attempt.
+- The login throttle no longer switches off other throttlers (#15).
 - The browser now recognises passkeys already registered on a device, so it no longer creates duplicates.
 
 ## [2.0.0]

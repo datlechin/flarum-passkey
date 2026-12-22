@@ -8,15 +8,6 @@ export interface IPasskeyLoginButtonAttrs extends ComponentAttrs {
   className?: string;
 }
 
-/**
- * Sign-in button surfaced in the login modal.
- *
- * On click, fetches assertion options from the server, runs the browser
- * ceremony, then posts the result back to /api/passkey/login. A success
- * triggers a full page reload (mirroring the native password login flow in
- * Flarum core) so the freshly minted session cookie is picked up by every
- * subsequent request without the SPA having to mutate its own auth state.
- */
 export default class PasskeyLoginButton extends Component<IPasskeyLoginButtonAttrs> {
   protected loading = false;
 
@@ -63,9 +54,7 @@ export default class PasskeyLoginButton extends Component<IPasskeyLoginButtonAtt
           return;
         }
 
-        // Server-side rejections (401 unknown credential, 429 throttled,
-        // 500 verification failed) ride Flarum's default request handler;
-        // surfacing our own toast here would double up.
+        // Server errors have already shown an alert.
         if (!(err instanceof PasskeyClientError)) {
           return;
         }

@@ -47,7 +47,7 @@ Built on W3C WebAuthn Level 3 with [`web-auth/webauthn-lib`](https://github.com/
 
 ### Admin
 
-- Settings page: relying party id, display name, related origins, user verification, attestation, throttle.
+- Settings page: relying party id, display name, related origins, user verification, throttle.
 - Per-group "Require passkey" toggle on the standard Edit Group modal.
 - W3C related origins served at `/.well-known/webauthn`.
 
@@ -87,8 +87,7 @@ Open `Admin → Extensions → Passkey`.
 | Relying Party display name | forum title | Name shown in the browser passkey prompt. |
 | Related origins | empty | Other origins permitted to perform a passkey ceremony, in combination with the well-known document. |
 | User verification | required | `preferred` also accepts passkeys used without a biometric or PIN, so a stolen security key is enough to sign in. |
-| Attestation conveyance | none | Whether to ask the authenticator for an attestation chain. Most consumer forums leave this at `none`. |
-| Login attempts per minute per IP | 10 | Throttler on `/api/passkey/login`. |
+| Failed passkey logins per minute, per IP | 10 | Throttler on `/api/passkey/login`. |
 
 The "Require passkey" toggle for each group lives on the Edit Group modal in `Admin → Permissions`.
 

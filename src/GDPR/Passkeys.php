@@ -56,7 +56,7 @@ class Passkeys extends Type
             ->where('user_id', $this->user->id)
             ->orderByDesc('created_at')
             ->get()
-            ->map(fn (Passkey $p) => Arr::except($p->toArray(), ['public_key_cose', 'credential_id', 'user_id']))
+            ->map(fn (Passkey $p) => Arr::except($p->toArray(), ['public_key_cose', 'credential_id', 'user_handle', 'user_id']))
             ->all();
 
         if ($rows === []) {

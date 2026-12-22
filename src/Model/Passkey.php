@@ -24,6 +24,7 @@ use Webauthn\TrustPath\EmptyTrustPath;
 /**
  * @property int $id
  * @property int $user_id
+ * @property string $user_handle base64url-encoded WebAuthn user handle
  * @property string $credential_id base64url-encoded WebAuthn credential id
  * @property string $public_key_cose base64url-encoded COSE public key
  * @property int $signature_count
@@ -93,7 +94,7 @@ class Passkey extends AbstractModel
             trustPath: new EmptyTrustPath(),
             aaguid: $this->aaguid !== null ? Uuid::fromString($this->aaguid) : Uuid::fromString('00000000-0000-0000-0000-000000000000'),
             credentialPublicKey: self::base64UrlDecode($this->public_key_cose),
-            userHandle: (string) $this->user_id,
+            userHandle: self::base64UrlDecode($this->user_handle),
             counter: $this->signature_count,
             backupEligible: $this->backup_eligible,
             backupStatus: $this->backup_state,

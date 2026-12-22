@@ -1,19 +1,7 @@
 import { extend } from 'flarum/common/extend';
 import type Mithril from 'mithril';
-import { fetchLoginOptions, performAuthentication, submitLogin, isAutofillSupported, PasskeyClientError } from '../lib/webauthn';
+import { fetchLoginOptions, performAuthentication, submitLogin, isAutofillSupported } from '../lib/webauthn';
 
-/**
- * Wires up Conditional UI ("autofill") for passkey sign-in.
- *
- * Browsers expose saved passkeys as autofill suggestions on any input whose
- * `autocomplete` attribute contains the `webauthn` token, but only while a
- * `navigator.credentials.get({ mediation: 'conditional' })` call is in flight.
- *
- * Patches `LogInModal.prototype.oncreate` so the wiring happens at the exact
- * lifecycle point the input lands in the DOM. Failure modes (no platform
- * support, no registered credential) are silent: the password form stays
- * functional and the user never sees an error from this code path.
- */
 export default function setupConditionalUi(): void {
   extend('flarum/forum/components/LogInModal', 'oncreate', function (_returnValue: void, ...args: unknown[]) {
     const vnode = args[0] as Mithril.VnodeDOM;
@@ -33,14 +21,22 @@ async function attach(input: HTMLInputElement): Promise<void> {
   if (!existing.includes('webauthn')) existing.push('webauthn');
   input.setAttribute('autocomplete', existing.join(' '));
 
+  await listen(input);
+}
+
+async function listen(input: HTMLInputElement): Promise<void> {
+  if (!input.isConnected) return;
+
   const options = await fetchLoginOptions();
+
+  // Browsers ignore the timeout for autofill, so swap the challenge before the server drops it.
+  const refresh = setTimeout(() => listen(input).catch(() => {}), options.timeout);
 
   try {
     const credential = await performAuthentication(options, true);
     await submitLogin(credential, true);
     window.location.reload();
-  } catch (err) {
-    if (err instanceof PasskeyClientError && err.kind === 'cancelled') return;
-    // Any other failure stays silent.
+  } finally {
+    clearTimeout(refresh);
   }
 }

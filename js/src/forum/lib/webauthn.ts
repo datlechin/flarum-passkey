@@ -40,6 +40,14 @@ const confirmationErrorHandler = (err: RequestError): false | void => {
   if (!isConfirmationRequired(err)) return false;
 };
 
+const verificationErrorHandler =
+  (key: string) =>
+  (err: RequestError): false | void => {
+    if (err.response?.errors?.[0]?.code !== 'passkey_verification_failed') return false;
+
+    app.alerts.show({ type: 'error' }, app.translator.trans(key));
+  };
+
 export async function fetchConfirmOptions(): Promise<PublicKeyCredentialRequestOptionsJSON> {
   return app.request<PublicKeyCredentialRequestOptionsJSON>({
     method: 'GET',
@@ -49,7 +57,7 @@ export async function fetchConfirmOptions(): Promise<PublicKeyCredentialRequestO
 
 export async function submitConfirmation(
   body: { password: string } | { credential: AuthenticationResponseJSON },
-  errorHandler?: (err: RequestError) => void
+  errorHandler: (err: RequestError) => false | void = verificationErrorHandler('datlechin-passkey.forum.log_in.failed')
 ): Promise<void> {
   await app.request({
     method: 'POST',
@@ -86,7 +94,8 @@ export async function submitRegistration(
     method: 'POST',
     url: app.forum.attribute('apiUrl') + '/passkey/registration',
     body: { credential, deviceName },
-    errorHandler: confirmationErrorHandler,
+    errorHandler: (err: RequestError) =>
+      isConfirmationRequired(err) ? undefined : verificationErrorHandler('datlechin-passkey.forum.settings.alerts.registration_failed')(err),
   });
 }
 
@@ -113,6 +122,7 @@ export async function submitLogin(credential: AuthenticationResponseJSON, rememb
     method: 'POST',
     url: app.forum.attribute('apiUrl') + '/passkey/login',
     body: { credential, remember },
+    errorHandler: verificationErrorHandler('datlechin-passkey.forum.log_in.failed'),
   });
 }
 

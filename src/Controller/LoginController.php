@@ -13,6 +13,7 @@ namespace Datlechin\Passkey\Controller;
 
 use Datlechin\Passkey\Event\PasskeyUsed;
 use Datlechin\Passkey\Exception\PasskeyVerificationException;
+use Datlechin\Passkey\Throttle\PasskeyLoginThrottler;
 use Datlechin\Passkey\WebAuthn\AssertionVerifier;
 use Datlechin\Passkey\WebAuthn\ChallengeStore;
 use Flarum\Http\RememberAccessToken;
@@ -39,10 +40,22 @@ class LoginController implements RequestHandlerInterface
         private readonly Rememberer $rememberer,
         private readonly Dispatcher $events,
         private readonly LoggerInterface $logger,
+        private readonly PasskeyLoginThrottler $throttler,
     ) {
     }
 
     public function handle(ServerRequestInterface $request): ResponseInterface
+    {
+        try {
+            return $this->logIn($request);
+        } catch (NotAuthenticatedException|PasskeyVerificationException $e) {
+            $this->throttler->recordFailure($request);
+
+            throw $e;
+        }
+    }
+
+    private function logIn(ServerRequestInterface $request): ResponseInterface
     {
         $body = $request->getParsedBody();
         $remember = (bool) Arr::get($body, 'remember', true);

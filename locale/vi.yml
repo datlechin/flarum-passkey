@@ -160,11 +160,7 @@ datlechin-passkey:
       user_verification_label: Xác minh người dùng
       user_verification_required: Bắt buộc (luôn yêu cầu sinh trắc hoặc PIN)
       user_verification_preferred: Ưu tiên (yêu cầu nếu thiết bị hỗ trợ)
-      attestation_label: Mức attestation
-      attestation_none: Không (khuyên dùng)
-      attestation_indirect: Gián tiếp
-      attestation_direct: Trực tiếp
-      throttle_label: Số lần đăng nhập mỗi phút trên mỗi IP
+      throttle_label: Số lần đăng nhập passkey sai cho phép mỗi phút trên mỗi IP
 
     group_modal:
       require_passkey: Bắt buộc passkey cho nhóm này

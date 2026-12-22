@@ -12,50 +12,39 @@
 namespace Datlechin\Passkey\Throttle;
 
 use Flarum\Settings\SettingsRepositoryInterface;
-use Illuminate\Contracts\Cache\Repository as CacheRepository;
+use Illuminate\Cache\RateLimiter;
 use Psr\Http\Message\ServerRequestInterface;
 
-/**
- * Per-IP throttler for the passkey login endpoint.
- *
- * Throttling lives close to the auth surface (rather than relying on a reverse
- * proxy alone) because the cost of a failed assertion is dominated by the
- * cryptographic verification, which happens in PHP. Limiting at the framework
- * layer is what stops a botnet of clients each below the proxy's per-IP cap
- * from collectively exhausting CPU.
- *
- * The throttler key is salted with the route name so a request to a different
- * endpoint never increments the bucket.
- */
 class PasskeyLoginThrottler
 {
-    private const ROUTE_NAME = 'datlechin-passkey.login';
     private const DEFAULT_PER_MINUTE = 10;
+    private const DECAY_SECONDS = 60;
 
     public function __construct(
-        private readonly CacheRepository $cache,
+        private readonly RateLimiter $limiter,
         private readonly SettingsRepositoryInterface $settings,
     ) {
     }
 
     public function __invoke(ServerRequestInterface $request): ?bool
     {
-        if ($request->getAttribute('routeName') !== self::ROUTE_NAME) {
+        if ($request->getAttribute('routeName') !== 'datlechin-passkey.login') {
             return null;
         }
 
-        $limit = $this->limit();
-        $bucket = 'datlechin-passkey.throttle.'.($request->getAttribute('ipAddress') ?? 'unknown');
+        // Returning false would switch off every other throttler.
+        return $this->limiter->tooManyAttempts($this->key($request), $this->limit()) ? true : null;
+    }
 
-        $count = (int) ($this->cache->get($bucket) ?? 0);
+    public function recordFailure(ServerRequestInterface $request): void
+    {
+        $this->limiter->hit($this->key($request), self::DECAY_SECONDS);
+    }
 
-        if ($count >= $limit) {
-            return true;
-        }
-
-        $this->cache->put($bucket, $count + 1, 60);
-
-        return false;
+    // Not per account, or anyone could lock someone else out by failing on purpose.
+    private function key(ServerRequestInterface $request): string
+    {
+        return 'datlechin-passkey.login:'.sha1((string) $request->getAttribute('ipAddress'));
     }
 
     private function limit(): int

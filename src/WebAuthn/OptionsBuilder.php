@@ -27,9 +27,10 @@ use Webauthn\PublicKeyCredentialUserEntity;
 
 class OptionsBuilder
 {
-    private const TIMEOUT_MS = 60_000;
+    // The default WebAuthn Level 3 recommends.
+    public const TIMEOUT_MS = 300_000;
     private const DEFAULT_USER_VERIFICATION = AuthenticatorSelectionCriteria::USER_VERIFICATION_REQUIREMENT_REQUIRED;
-    private const DEFAULT_ATTESTATION = PublicKeyCredentialCreationOptions::ATTESTATION_CONVEYANCE_PREFERENCE_NONE;
+    private const USER_HANDLE_BYTES = 64;
     private const CHALLENGE_BYTES = 32;
 
     public function __construct(
@@ -48,7 +49,7 @@ class OptionsBuilder
 
         $userEntity = new PublicKeyCredentialUserEntity(
             name: $user->username,
-            id: (string) $user->id,
+            id: $this->userHandle($existingPasskeys),
             displayName: $user->display_name ?? $user->username,
         );
 
@@ -66,7 +67,7 @@ class OptionsBuilder
             challenge: random_bytes(self::CHALLENGE_BYTES),
             pubKeyCredParams: $this->credentialParameters(),
             authenticatorSelection: $authenticatorSelection,
-            attestation: $this->attestationConveyance(),
+            attestation: PublicKeyCredentialCreationOptions::ATTESTATION_CONVEYANCE_PREFERENCE_NONE,
             excludeCredentials: $excludeCredentials,
             timeout: self::TIMEOUT_MS,
         );
@@ -93,6 +94,17 @@ class OptionsBuilder
                 PublicKeyCredentialOptions::HINT_HYBRID,
             ],
         );
+    }
+
+    /** @param Passkey[] $existingPasskeys */
+    private function userHandle(array $existingPasskeys): string
+    {
+        // One handle per account: authenticators group and replace passkeys by it.
+        $existing = reset($existingPasskeys);
+
+        return $existing
+            ? Passkey::base64UrlDecode($existing->user_handle)
+            : random_bytes(self::USER_HANDLE_BYTES);
     }
 
     private function descriptor(Passkey $passkey): PublicKeyCredentialDescriptor
@@ -148,14 +160,5 @@ class OptionsBuilder
         return in_array($configured, ['required', 'preferred'], true)
             ? $configured
             : self::DEFAULT_USER_VERIFICATION;
-    }
-
-    private function attestationConveyance(): string
-    {
-        $configured = $this->settings->get('datlechin-passkey.attestation');
-
-        return in_array($configured, ['none', 'indirect', 'direct'], true)
-            ? $configured
-            : self::DEFAULT_ATTESTATION;
     }
 }

@@ -37,6 +37,7 @@ use Datlechin\Passkey\Search\PasskeySearcher;
 use Datlechin\Passkey\Search\UserFilter;
 use Datlechin\Passkey\Throttle\ConfirmThrottler;
 use Datlechin\Passkey\Throttle\PasskeyLoginThrottler;
+use Datlechin\Passkey\Throttle\RegistrationThrottler;
 use Flarum\Api\Resource\GroupResource;
 use Flarum\Api\Schema;
 use Flarum\Extend;
@@ -112,11 +113,13 @@ return [
         ->addFilter(PasskeySearcher::class, UserFilter::class),
 
     (new Extend\ErrorHandling())
-        ->status('passkey_confirmation_required', 403),
+        ->status('passkey_confirmation_required', 403)
+        ->status('passkey_verification_failed', 400),
 
     (new Extend\ThrottleApi())
         ->set('datlechin-passkey.login', PasskeyLoginThrottler::class)
-        ->set('datlechin-passkey.confirm', ConfirmThrottler::class),
+        ->set('datlechin-passkey.confirm', ConfirmThrottler::class)
+        ->set('datlechin-passkey.registration', RegistrationThrottler::class),
 
     (new Extend\Event())
         ->listen(PasskeyRegistered::class, SendRegisteredEmail::class)
@@ -131,7 +134,6 @@ return [
         ->default('datlechin-passkey.rp_name', '')
         ->default('datlechin-passkey.related_origins', '')
         ->default('datlechin-passkey.user_verification', 'required')
-        ->default('datlechin-passkey.attestation', 'none')
         ->default('datlechin-passkey.throttle_per_minute', 10),
 
     (new Extend\Model(Group::class))

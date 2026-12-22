@@ -16,6 +16,7 @@ use Datlechin\Passkey\Event\PasskeyRegistered;
 use Datlechin\Passkey\Exception\PasskeyVerificationException;
 use Datlechin\Passkey\Model\Passkey;
 use Datlechin\Passkey\WebAuthn\ChallengeStore;
+use Datlechin\Passkey\WebAuthn\CredentialParser;
 use Datlechin\Passkey\WebAuthn\ServerFactory;
 use Flarum\Http\RequestUtil;
 use Flarum\User\Exception\NotAuthenticatedException;
@@ -30,13 +31,13 @@ use Psr\Http\Server\RequestHandlerInterface;
 use Psr\Log\LoggerInterface;
 use Throwable;
 use Webauthn\AuthenticatorAttestationResponse;
-use Webauthn\PublicKeyCredential;
 use Webauthn\PublicKeyCredentialCreationOptions;
 
 class RegistrationController implements RequestHandlerInterface
 {
     public function __construct(
         private readonly ServerFactory $server,
+        private readonly CredentialParser $parser,
         private readonly ChallengeStore $challengeStore,
         private readonly Dispatcher $events,
         private readonly ConnectionInterface $db,
@@ -55,12 +56,8 @@ class RegistrationController implements RequestHandlerInterface
         $this->recentAuthentication->assertRecent($request);
 
         $body = $request->getParsedBody();
-        $credentialJson = Arr::get($body, 'credential');
         $deviceName = trim((string) Arr::get($body, 'deviceName', ''));
 
-        if (! is_array($credentialJson) && ! is_string($credentialJson)) {
-            throw new PasskeyVerificationException('Missing credential payload.');
-        }
         if ($deviceName === '') {
             $deviceName = 'Passkey';
         }
@@ -73,13 +70,9 @@ class RegistrationController implements RequestHandlerInterface
             throw new PasskeyVerificationException('Registration challenge expired or missing.');
         }
 
-        $serializer = $this->server->serializer();
+        $options = $this->server->serializer()->deserialize($serializedOptions, PublicKeyCredentialCreationOptions::class, 'json');
 
-        $options = $serializer->deserialize($serializedOptions, PublicKeyCredentialCreationOptions::class, 'json');
-
-        $credentialPayload = is_string($credentialJson) ? $credentialJson : json_encode($credentialJson, JSON_THROW_ON_ERROR);
-        $publicKeyCredential = $serializer->deserialize($credentialPayload, PublicKeyCredential::class, 'json');
-
+        $publicKeyCredential = $this->parser->parse(Arr::get($body, 'credential'));
         $response = $publicKeyCredential->response;
         if (! $response instanceof AuthenticatorAttestationResponse) {
             throw new PasskeyVerificationException('Expected an attestation response.');
@@ -100,6 +93,7 @@ class RegistrationController implements RequestHandlerInterface
             $passkey = new Passkey;
             $passkey->user_id = $actor->id;
             $passkey->credential_id = Passkey::base64UrlEncode($credentialRecord->publicKeyCredentialId);
+            $passkey->user_handle = Passkey::base64UrlEncode($credentialRecord->userHandle);
             $passkey->public_key_cose = Passkey::base64UrlEncode($credentialRecord->credentialPublicKey);
             $passkey->signature_count = $credentialRecord->counter;
             $passkey->transports = $credentialRecord->transports;
