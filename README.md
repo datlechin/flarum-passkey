@@ -1,8 +1,6 @@
 # Flarum Passkey
 
-[![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE.md)
-[![Latest Stable Version](https://img.shields.io/packagist/v/datlechin/flarum-passkey.svg)](https://packagist.org/packages/datlechin/flarum-passkey)
-[![Total Downloads](https://img.shields.io/packagist/dt/datlechin/flarum-passkey.svg)](https://packagist.org/packages/datlechin/flarum-passkey)
+[![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE.md) [![Latest Stable Version](https://img.shields.io/packagist/v/datlechin/flarum-passkey.svg)](https://packagist.org/packages/datlechin/flarum-passkey) [![Total Downloads](https://img.shields.io/packagist/dt/datlechin/flarum-passkey.svg)](https://packagist.org/packages/datlechin/flarum-passkey) [![Sponsor](https://img.shields.io/github/sponsors/datlechin?logo=githubsponsors&label=Sponsor)](https://github.com/sponsors/datlechin)
 
 A [Flarum](https://flarum.org) extension that adds passkey sign-in alongside the existing password login. Passkeys live next to passwords, so existing accounts and recovery flows keep working.
 
