@@ -56,6 +56,7 @@ class PasskeyModelTest extends TestCase
 
         $passkey = new Passkey();
         $passkey->user_id = 42;
+        $passkey->user_handle = Passkey::base64UrlEncode('handle');
         $passkey->credential_id = Passkey::base64UrlEncode($rawCredentialId);
         $passkey->public_key_cose = Passkey::base64UrlEncode($rawPublicKey);
         $passkey->signature_count = 7;
@@ -78,7 +79,7 @@ class PasskeyModelTest extends TestCase
         $this->assertTrue($record->backupStatus);
         $this->assertTrue($record->uvInitialized);
         $this->assertInstanceOf(EmptyTrustPath::class, $record->trustPath);
-        $this->assertSame('42', $record->userHandle);
+        $this->assertSame('handle', $record->userHandle);
     }
 
     #[Test]

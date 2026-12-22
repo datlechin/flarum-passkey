@@ -22,13 +22,13 @@ use Psr\Log\LoggerInterface;
 use Throwable;
 use Webauthn\AuthenticatorAssertionResponse;
 use Webauthn\Exception\CounterException;
-use Webauthn\PublicKeyCredential;
 use Webauthn\PublicKeyCredentialRequestOptions;
 
 class AssertionVerifier
 {
     public function __construct(
         private readonly ServerFactory $server,
+        private readonly CredentialParser $parser,
         private readonly Dispatcher $events,
         private readonly LoggerInterface $logger,
     ) {
@@ -36,20 +36,13 @@ class AssertionVerifier
 
     public function verify(ServerRequestInterface $request, ?string $serializedOptions, mixed $credential): Passkey
     {
-        if (! is_array($credential) && ! is_string($credential)) {
-            throw new PasskeyVerificationException('Missing credential payload.');
-        }
-
         if ($serializedOptions === null) {
             throw new PasskeyVerificationException('Assertion challenge expired or missing.');
         }
 
-        $serializer = $this->server->serializer();
-        $options = $serializer->deserialize($serializedOptions, PublicKeyCredentialRequestOptions::class, 'json');
+        $options = $this->server->serializer()->deserialize($serializedOptions, PublicKeyCredentialRequestOptions::class, 'json');
 
-        $payload = is_string($credential) ? $credential : json_encode($credential, JSON_THROW_ON_ERROR);
-        $publicKeyCredential = $serializer->deserialize($payload, PublicKeyCredential::class, 'json');
-
+        $publicKeyCredential = $this->parser->parse($credential);
         $response = $publicKeyCredential->response;
         if (! $response instanceof AuthenticatorAssertionResponse) {
             throw new PasskeyVerificationException('Expected an assertion response.');

@@ -160,11 +160,7 @@ datlechin-passkey:
       user_verification_label: User verification
       user_verification_required: Required (always ask for biometric or PIN)
       user_verification_preferred: Preferred (ask if the device supports it)
-      attestation_label: Attestation conveyance
-      attestation_none: None (recommended)
-      attestation_indirect: Indirect
-      attestation_direct: Direct
-      throttle_label: Login attempts per minute per IP
+      throttle_label: Failed passkey logins allowed per minute, per IP address
 
     group_modal:
       require_passkey: Require passkey for this group

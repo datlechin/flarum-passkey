@@ -42,17 +42,6 @@ app.initializers.add('datlechin-passkey', () => {
       default: 'preferred',
     })
     .registerSetting({
-      setting: 'datlechin-passkey.attestation',
-      label: app.translator.trans('datlechin-passkey.admin.settings.attestation_label'),
-      type: 'select',
-      options: {
-        none: app.translator.trans('datlechin-passkey.admin.settings.attestation_none'),
-        indirect: app.translator.trans('datlechin-passkey.admin.settings.attestation_indirect'),
-        direct: app.translator.trans('datlechin-passkey.admin.settings.attestation_direct'),
-      },
-      default: 'none',
-    })
-    .registerSetting({
       setting: 'datlechin-passkey.throttle_per_minute',
       label: app.translator.trans('datlechin-passkey.admin.settings.throttle_label'),
       type: 'number',
